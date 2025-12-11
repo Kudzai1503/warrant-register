@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
+from flasgger import Swagger
 import os
 from dotenv import load_dotenv
 from datetime import datetime
@@ -7,6 +8,22 @@ from datetime import datetime
 load_dotenv()
 
 app = Flask(__name__)
+
+# Setup Swagger/OpenAPI documentation
+swagger = Swagger(app, template={
+    "swagger": "2.0",
+    "info": {
+        "title": "Warranty Register API",
+        "description": "API for registering and managing device warranties",
+        "version": "1.0.0",
+        "contact": {
+            "email": "support@warrantyregister.com"
+        }
+    },
+    "host": "localhost:5001",
+    "basePath": "/api",
+    "schemes": ["http", "https"]
+})
 
 # Database configuration
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
@@ -48,7 +65,23 @@ class Device(db.Model):
 
 @app.route('/api/health', methods=['GET'])
 def health():
-    """Health check endpoint"""
+    """
+    Health check endpoint
+    ---
+    tags:
+      - System
+    responses:
+      200:
+        description: Service is healthy
+        schema:
+          properties:
+            status:
+              type: string
+              example: healthy
+            service:
+              type: string
+              example: Warranty Register API
+    """
     return {
         'status': 'healthy',
         'service': 'Warranty Register API'
@@ -56,7 +89,61 @@ def health():
 
 @app.route('/api/devices/register', methods=['POST'])
 def register_device():
-    """Register a new device for warranty"""
+    """
+    Register a new device for warranty
+    ---
+    tags:
+      - Devices
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - serial_number
+            - product_name
+            - manufacturer
+            - purchase_date
+            - warranty_period_months
+            - owner_name
+            - owner_email
+          properties:
+            serial_number:
+              type: string
+              example: SN123456
+            product_name:
+              type: string
+              example: Laptop Pro
+            manufacturer:
+              type: string
+              example: TechCorp
+            purchase_date:
+              type: string
+              format: date
+              example: "2024-01-15"
+            warranty_period_months:
+              type: integer
+              example: 24
+            owner_name:
+              type: string
+              example: John Doe
+            owner_email:
+              type: string
+              example: john@example.com
+            owner_phone:
+              type: string
+              example: "555-1234"
+    responses:
+      201:
+        description: Device registered successfully
+      400:
+        description: Missing required field or invalid data
+      409:
+        description: Device with this serial number already registered
+      500:
+        description: Server error
+    """
     try:
         data = request.get_json()
         
@@ -118,7 +205,15 @@ def register_device():
 
 @app.route('/api/devices', methods=['GET'])
 def get_all_devices():
-    """Get all registered devices"""
+    """
+    Get all registered devices
+    ---
+    tags:
+      - Devices
+    responses:
+      200:
+        description: List of all registered devices
+    """
     devices = Device.query.all()
     return {
         'data': [device.to_dict() for device in devices],
@@ -128,7 +223,22 @@ def get_all_devices():
 
 @app.route('/api/devices/<int:device_id>', methods=['GET'])
 def get_device(device_id):
-    """Get a specific device by ID"""
+    """
+    Get a specific device by ID
+    ---
+    tags:
+      - Devices
+    parameters:
+      - in: path
+        name: device_id
+        type: integer
+        required: true
+    responses:
+      200:
+        description: Device details
+      404:
+        description: Device not found
+    """
     device = Device.query.get(device_id)
     if not device:
         return {
@@ -142,7 +252,22 @@ def get_device(device_id):
 
 @app.route('/api/devices/serial/<serial_number>', methods=['GET'])
 def get_device_by_serial(serial_number):
-    """Get a device by serial number"""
+    """
+    Get a device by serial number
+    ---
+    tags:
+      - Devices
+    parameters:
+      - in: path
+        name: serial_number
+        type: string
+        required: true
+    responses:
+      200:
+        description: Device details
+      404:
+        description: Device not found
+    """
     device = Device.query.filter_by(serial_number=serial_number).first()
     if not device:
         return {
