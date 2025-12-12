@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
+from flask_cors import CORS
 from flasgger import Swagger
 import os
 from dotenv import load_dotenv
@@ -9,6 +10,9 @@ load_dotenv()
 
 app = Flask(__name__)
 
+# Enable CORS for all routes
+CORS(app)
+
 # Setup Swagger/OpenAPI documentation
 swagger = Swagger(app, template={
     "swagger": "2.0",
@@ -17,7 +21,7 @@ swagger = Swagger(app, template={
         "description": "API for registering and managing device warranties",
         "version": "1.0.0",
         "contact": {
-            "email": "support@warrantyregister.com"
+            "email": "dambakudzai@gmail.com"
         }
     },
     "host": "localhost:5001",
